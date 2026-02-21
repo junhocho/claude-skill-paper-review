@@ -1,0 +1,16 @@
+{
+  "manifest_version": 2,
+  "name": "JS Bridge for Claude Code",
+  "version": "1.0.0",
+  "description": "HTTP endpoint for executing JavaScript in Zotero (port 23119)",
+  "homepage_url": "https://github.com/anthropics/claude-code",
+  "author": "Claude Code",
+  "applications": {
+    "zotero": {
+      "id": "js-bridge@claude-code.local",
+      "update_url": "https://raw.githubusercontent.com/anthropics/claude-code/main/update.json",
+      "strict_min_version": "6.999",
+      "strict_max_version": "8.*"
+    }
+  }
+}

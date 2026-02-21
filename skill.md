@@ -108,6 +108,61 @@ python3 .claude/skills/paper-review/scripts/validate_review.py "{review_file.md}
 
 **검증 실패 시**: 누락된 섹션만 보완 (전체 재작성 불필요)
 
+### Step 8: Zotero 하이라이트 (선택)
+
+사용자가 "하이라이트 해줘" 요청 시 실행. 리뷰/Q&A 과정에서 인용한 핵심 문장을 Zotero PDF에 하이라이트 annotation으로 생성.
+
+**8-1. 인용 문장 수집**
+
+리뷰 과정에서 직접 인용한 원문 문장들을 수집하여 quotes JSON 생성:
+```json
+[
+  {"text": "원문 문장 (PDF에서 검색 가능한 정확한 텍스트)", "page": 3, "color": "#ffd400", "comment": "메모"},
+  ...
+]
+```
+
+**색상 팔레트:**
+
+| 색상 | hex | 용도 |
+|------|-----|------|
+| Yellow | `#ffd400` | 핵심 정의/개념 |
+| Green | `#5fb236` | 방법론/아키텍처 |
+| Blue | `#2ea8e5` | 데이터셋/스펙 |
+| Red | `#ff6666` | 한계/비판적 포인트 |
+| Purple | `#a28ae5` | 기타 주목할 사항 |
+
+**8-2. PDF 경로 및 item-key 추출**
+
+`zotero_annotations/{citekey}.md` frontmatter에서:
+- `pdf-path`: PDF 파일 경로 (`file:///` prefix 제거 후 사용)
+- item-key: `pdf-path` URL의 `/storage/{ITEMKEY}/` 부분에서 추출
+
+**8-3. quotes JSON 저장 및 실행**
+
+```bash
+# quotes JSON 저장
+cat > /tmp/zotero_quotes_{citekey}.json << 'EOF'
+[quotes 내용]
+EOF
+
+# 자동 실행 (JS Bridge 플러그인 + 토큰 설정 시)
+python3 .claude/skills/paper-review/scripts/zotero_highlight.py \
+  --pdf-path "{pdf_path}" \
+  --item-key "{item_key}" \
+  --quotes-json /tmp/zotero_quotes_{citekey}.json \
+  --token "{token}"
+
+# 수동 fallback (플러그인 없을 때)
+python3 .claude/skills/paper-review/scripts/zotero_highlight.py \
+  --pdf-path "{pdf_path}" \
+  --item-key "{item_key}" \
+  --quotes-json /tmp/zotero_quotes_{citekey}.json \
+  --clipboard
+```
+
+**실패 시**: `--clipboard` 모드로 fallback → 사용자에게 Zotero JS Console에 붙여넣기 안내
+
 ---
 
 ## Error Handling
@@ -127,6 +182,7 @@ python3 .claude/skills/paper-review/scripts/validate_review.py "{review_file.md}
 | "방금 논문 리뷰해줘" | Zotero 최근 논문 import 후 리뷰 |
 | "N장까지만 리뷰해줘" | 처음 N페이지만 읽기 |
 | "갈무리 해줘" | 5-10개 bullet point 요약 |
+| "하이라이트 해줘" | 리뷰에서 인용한 문장을 Zotero PDF에 하이라이트 (Step 8) |
 
 ---
 
@@ -134,6 +190,8 @@ python3 .claude/skills/paper-review/scripts/validate_review.py "{review_file.md}
 
 - `references/review-template.md` - 리뷰 형식 및 섹션별 가이드
 - `scripts/validate_review.py` - 리뷰 포맷 검증 스크립트
+- `scripts/zotero_highlight.py` - Zotero PDF 하이라이트 도구 (PyMuPDF 필요)
+- `zotero-js-bridge/` - Zotero JS Bridge 플러그인 (하이라이트 자동 실행용)
 
 ### Zotero Storage
 
