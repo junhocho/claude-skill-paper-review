@@ -45,7 +45,7 @@ python3 .claude/skills/zotero/scripts/zotero_tool.py import -c {citekey}
 
 `zotero_annotations/{citekey}.md`에서 PDF 경로 추출:
 ```yaml
-pdf-path: "file:///opt/zotero/storage/BEXY9LPV/paper.pdf"
+pdf-path: "file:///opt/zotero/storage/XXXXXXXX/paper.pdf"
 ```
 
 ### Step 4: Read PDF
@@ -174,6 +174,8 @@ python3 .claude/skills/zotero/scripts/zotero_highlight.py highlight \
 - 핵심 결과 Table (main result, ablation)
 - 리뷰에서 비판적으로 분석한 Figure/Table
 
+**⚠️ 캡션 포함 규칙:** 일부분만 선택적으로 캡처하는 경우가 아니라면, **반드시 Figure/Table의 caption 텍스트까지 포함**하여 bounding box를 설정한다. caption이 잘려나가면 Zotero에서 해당 Figure/Table이 무엇인지 식별하기 어렵다.
+
 **절차:**
 
 1. **render-page로 해당 페이지 렌더링 + 텍스트 블록 좌표 확인:**
@@ -183,7 +185,8 @@ python3 .claude/skills/zotero/scripts/zotero_highlight.py render-page \
 ```
 
 2. **렌더링 이미지를 Read tool로 확인** + blocks 좌표를 참고하여 bounding box 결정:
-- Figure caption의 y 좌표를 기준으로 figure 영역의 상하 범위를 판단
+- **blocks 출력에서 "Fig. N:" 또는 "Table N:" 캡션 텍스트의 y 좌표 하단**을 bounding box의 y2 값으로 사용
+- Figure 상단은 figure 본체의 시작점, 하단은 caption 텍스트의 끝점을 포함
 - 텍스트 블록 좌표(stderr)에서 caption/header 위치를 정확히 파악
 
 3. **area annotation 생성:**
